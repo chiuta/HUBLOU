@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://hublou.chiuta.ro/sitemap.xml
