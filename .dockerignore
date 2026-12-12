@@ -1,0 +1,3 @@
+# Nu intră în imagine: istoricul git (în Actions, .git/config poate conține tokenul jobului) și fișierele de CI.
+.git
+.github

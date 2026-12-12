@@ -3,9 +3,9 @@ name: Release
 on:
   push:
     tags: ['v*']
+# Implicit doar citire; fiecare job primește strict ce îi trebuie.
 permissions:
-  contents: write
-  packages: write
+  contents: read
 jobs:
   binaries:
     strategy:
@@ -35,6 +35,8 @@ jobs:
   publish:
     needs: binaries
     runs-on: ubuntu-26.04
+    permissions:
+      contents: write   # creează versiunea (release)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -50,12 +52,19 @@ jobs:
         run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --generate-notes
   docker:
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write   # împinge imaginea în GHCR
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Imagine GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           IMG="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/hublou"
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker build -f deploy/Dockerfile -t "$IMG:$GITHUB_REF_NAME" -t "$IMG:latest" .
           docker push "$IMG:$GITHUB_REF_NAME"
           docker push "$IMG:latest"
