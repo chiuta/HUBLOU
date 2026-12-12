@@ -1,0 +1,31 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: latest
+          check-latest: true
+      - name: Ajutor Rust (fără crate-uri)
+        run: |
+          cargo test --manifest-path helper-rs/Cargo.toml
+          cargo clippy --manifest-path helper-rs/Cargo.toml --all-targets -- -D warnings
+          cargo build --release --manifest-path helper-rs/Cargo.toml
+          cargo clippy --manifest-path server-rs/Cargo.toml --all-targets -- -D warnings
+          cargo build --release --manifest-path server-rs/Cargo.toml
+      - name: QEMU real (pentru testul qemu-real)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils qemu-block-extra
+      - name: Teste (server, WebSocket, RFB, ajutor Node și Rust)
+        run: npm test
+  helper-multiplatform:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --manifest-path helper-rs/Cargo.toml
+      - run: cargo build --release --manifest-path helper-rs/Cargo.toml

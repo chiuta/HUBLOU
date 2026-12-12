@@ -1,0 +1,23 @@
+{
+  "name": "hublou",
+  "version": "0.1.0",
+  "description": "HUBLOU — testează în browser orice distribuție Linux (local, prin ajutor nativ, sau pe server); fără dependențe npm la rulare",
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": "Alexandru-Ionuț Chiuță (Alexio) <alexio@trom.tf>",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "vendor": "node tools/vendor.mjs",
+    "start": "node server/server.mjs",
+    "helper": "node helper/hublou-helper.mjs",
+    "verify-catalog": "node tools/verify-catalog.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "build:pages": "node tools/build-pages.mjs --out _site --download"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "v86": "^0.5.494"
+  }
+}

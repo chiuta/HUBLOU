@@ -1,0 +1,7 @@
+# HTTPS automat; WebSocket-ul (/vnc/...) și Range sunt transmise implicit.
+exemplu.ro {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080 {
+		flush_interval -1
+	}
+}

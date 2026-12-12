@@ -1,0 +1,15 @@
+[package]
+name = "hublou-helper"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["Alexandru-Ionuț Chiuță (Alexio) <alexio@trom.tf>"]
+description = "HUBLOU local helper: starts QEMU for a website the user approved. Rust std only, no external crates."
+
+[dependencies]
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+codegen-units = 1

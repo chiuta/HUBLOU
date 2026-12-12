@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "distros": [
+    {
+      "id": "tromjaro",
+      "name": "TROMjaro",
+      "family": "Arch/Manjaro",
+      "arch": "x86_64",
+      "ramMB": 4096,
+      "cpus": 2,
+      "featured": true,
+      "boot": {
+        "kernel": "/boot/vmlinuz-x86_64",
+        "initrd": "/boot/initramfs-x86_64.img",
+        "append": "x86_64 misobasedir=manjaro misolabel={label} quiet systemd.show_status=1 apparmor=1 security=apparmor driver=free nouveau.modeset=1 i915.modeset=1 radeon.modeset=1 lang=en_US keytable=us tz=UTC systemd.condition-first-boot=no"
+      },
+      "web": "https://trom.tf",
+      "modes": [
+        "helper",
+        "server"
+      ],
+      "desc": {
+        "ro": "Distribuția TROMjaro (trade-free), bazată pe Manjaro. Imaginea ISO se citește direct de pe server, pe bucăți.",
+        "en": "TROMjaro (trade-free), based on Manjaro. The ISO is read straight from the server, in chunks."
+      },
+      "iso": {
+        "file": "tromjaro.iso",
+        "publicUrl": "https://archive.org/download/TROM-Jaro-OS/TROMjaro%202026.11.28.iso"
+      }
+    },
+    {
+      "id": "tinycore-x86",
+      "name": "Tiny Core Linux",
+      "family": "Independent",
+      "arch": "i686",
+      "ramMB": 128,
+      "cpus": 1,
+      "web": "http://tinycorelinux.net",
+      "modes": [
+        "browser",
+        "helper",
+        "server"
+      ],
+      "desc": {
+        "ro": "Distribuție minusculă (~23 MB) cu desktop; ideală pentru rulare direct în browser.",
+        "en": "Minuscule (~23 MB) distribution with a desktop; ideal to run directly in the browser."
+      },
+      "iso": {
+        "url": "http://tinycorelinux.net/15.x/x86/release/TinyCore-current.iso"
+      },
+      "pages": {
+        "bundle": true
+      }
+    },
+    {
+      "id": "tinycore-x64",
+      "name": "Tiny Core Pure 64",
+      "family": "Independent",
+      "arch": "x86_64",
+      "ramMB": 512,
+      "cpus": 1,
+      "web": "http://tinycorelinux.net",
+      "modes": [
+        "helper",
+        "server"
+      ],
+      "desc": {
+        "ro": "Varianta pe 64 de biți a Tiny Core.",
+        "en": "The 64-bit variant of Tiny Core."
+      },
+      "iso": {
+        "url": "http://tinycorelinux.net/15.x/x86_64/release/TinyCorePure64-current.iso"
+      }
+    },
+    {
+      "id": "alpine-x86",
+      "name": "Alpine Linux (32 biți)",
+      "family": "Alpine",
+      "arch": "i686",
+      "ramMB": 512,
+      "cpus": 1,
+      "web": "https://alpinelinux.org",
+      "modes": [
+        "browser",
+        "helper",
+        "server"
+      ],
+      "desc": {
+        "ro": "Alpine Linux standard pe 32 de biți; ultima versiune găsită automat pe oglindă.",
+        "en": "Alpine Linux standard, 32-bit; the latest release is found automatically on the mirror."
+      },
+      "iso": {
+        "resolve": {
+          "indexUrl": "https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86/latest-releases.yaml",
+          "pattern": "alpine-standard-[\\d.]+-x86\\.iso"
+        }
+      }
+    },
+    {
+      "id": "alpine-x64",
+      "name": "Alpine Linux (64 biți)",
+      "family": "Alpine",
+      "arch": "x86_64",
+      "ramMB": 1024,
+      "cpus": 1,
+      "web": "https://alpinelinux.org",
+      "modes": [
+        "helper",
+        "server"
+      ],
+      "desc": {
+        "ro": "Alpine Linux standard pe 64 de biți.",
+        "en": "Alpine Linux standard, 64-bit."
+      },
+      "iso": {
+        "resolve": {
+          "indexUrl": "https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64/latest-releases.yaml",
+          "pattern": "alpine-standard-[\\d.]+-x86_64\\.iso"
+        }
+      }
+    },
+    {
+      "id": "archlinux",
+      "name": "Arch Linux",
+      "family": "Arch",
+      "arch": "x86_64",
+      "ramMB": 2048,
+      "cpus": 2,
+      "web": "https://archlinux.org",
+      "modes": [
+        "helper",
+        "server"
+      ],
+      "desc": {
+        "ro": "Imaginea live Arch Linux (lunară).",
+        "en": "The monthly Arch Linux live image."
+      },
+      "iso": {
+        "url": "https://geo.mirror.pkgbuild.com/iso/latest/archlinux-x86_64.iso"
+      }
+    },
+    {
+      "id": "debian-live",
+      "name": "Debian Live (standard)",
+      "family": "Debian",
+      "arch": "x86_64",
+      "ramMB": 2048,
+      "cpus": 2,
+      "web": "https://www.debian.org",
+      "modes": [
+        "helper",
+        "server"
+      ],
+      "desc": {
+        "ro": "Debian stabil, imagine live standard (fără desktop).",
+        "en": "Debian stable, standard live image (no desktop)."
+      },
+      "iso": {
+        "resolve": {
+          "indexUrl": "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/",
+          "pattern": "debian-live-[\\d.]+-amd64-standard\\.iso"
+        }
+      }
+    },
+    {
+      "id": "slitaz",
+      "name": "SliTaz",
+      "family": "Independent",
+      "arch": "i686",
+      "ramMB": 256,
+      "cpus": 1,
+      "web": "https://www.slitaz.org",
+      "modes": [
+        "browser",
+        "helper",
+        "server"
+      ],
+      "desc": {
+        "ro": "Distribuție ușoară (~50 MB) pe 32 de biți, cu desktop.",
+        "en": "Lightweight (~50 MB) 32-bit distribution with a desktop."
+      },
+      "iso": {
+        "url": "http://mirror.slitaz.org/iso/rolling/slitaz-rolling.iso"
+      }
+    }
+  ]
+}

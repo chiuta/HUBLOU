@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TROMjaro · demo în browser · HUBLOU</title>
+<meta name="description" content="Rulează TROMjaro direct din browser.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body data-distro="tromjaro">
+<header class="top">
+  <a class="brand" href="/">HUBLOU</a><span class="grow"></span>
+  <select id="lang" aria-label="Language"></select>
+</header>
+<main>
+  <section class="hero">
+    <h1 id="d-title">TROMjaro</h1>
+    <p data-i18n="demo_lead"></p>
+    <p data-i18n="demo_note"></p>
+  </section>
+  <div id="player" class="player"></div>
+</main>
+<script type="module" src="../demo.js"></script>
+</body>
+</html>

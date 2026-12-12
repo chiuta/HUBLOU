@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUBLOU</title>
+<meta name="description" content="Testează în browser orice distribuție Linux.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="16" cy="16" r="7" fill="currentColor" opacity=".25"/><path d="M6 22c4-4 8 4 12 0s6-2 8-4" fill="none" stroke="currentColor" stroke-width="2"/></svg> HUBLOU</a>
+  <span class="grow"></span>
+  <select id="lang" aria-label="Language"></select>
+</header>
+
+<main>
+  <section id="home">
+    <h1 data-i18n="tagline"></h1>
+    <p class="engines" id="engines"></p>
+    <div class="tools">
+      <input id="q" type="search" data-i18n-ph="search" autocomplete="off">
+      <button data-filter="all" class="on" data-i18n="all"></button>
+      <button data-filter="browser">Browser</button>
+      <button data-filter="x86_64">x86_64</button>
+      <button id="d-custom"></button>
+    </div>
+    <div id="grid" class="grid"></div>
+  </section>
+
+  <section id="detail" hidden>
+    <button id="back" class="link" data-i18n="back"></button>
+    <h2 id="d-name"></h2>
+    <p id="d-meta" class="muted"></p>
+    <p id="d-desc"></p>
+    <p><a id="d-web" target="_blank" rel="noopener"></a> <span id="d-note" class="muted"></span></p>
+    <p id="d-filehint" class="muted" hidden></p>
+    <input id="d-file" type="file" accept=".iso" hidden>
+    <div id="player" class="player"></div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

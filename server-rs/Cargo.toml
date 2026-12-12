@@ -1,0 +1,15 @@
+[package]
+name = "hublou-server"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["Alexandru-Ionuț Chiuță (Alexio) <alexio@trom.tf>"]
+description = "HUBLOU server (opțional, Rust, doar std): catalog, ISO-uri locale cu Range, sesiuni QEMU și tunel WebSocket. Fără crate-uri externe."
+
+[dependencies]
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+codegen-units = 1

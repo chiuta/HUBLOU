@@ -1,0 +1,11 @@
+HUBLOU
+Copyright 2026 Alexandru-Ionuț Chiuță (Alexio)
+Licențiat sub Apache License 2.0 (vezi LICENSE).
+
+Componente terțe incluse în web/vendor:
+- v86 (libv86.mjs, v86.wasm): BSD-2-Clause, © The v86 contributors. https://github.com/copy/v86
+- SeaBIOS (seabios.bin): LGPL-3.0-or-later. Sursa: https://www.seabios.org
+- VGABIOS (vgabios.bin): LGPL-2.1-or-later. Sursa: https://www.nongnu.org/vgabios/
+- (noVNC și ws nu mai sunt folosite: clientul RFB, DES-ul și serverul WebSocket sunt implementări proprii, vezi web/rfb.js, web/des.js, server/websocket.mjs)
+Server: fără dependențe npm la rulare. Ajutorul local în Rust: fără crate-uri externe.
+Software extern folosit la rulare (neinclus): QEMU (GPL-2.0), pe care îl pornesc serverul și ajutorul local.

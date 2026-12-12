@@ -1,0 +1,20 @@
+[Unit]
+Description=HUBLOU (distribuții Linux în browser)
+After=network.target
+
+[Service]
+User=hublou
+WorkingDirectory=/opt/hublou
+Environment=HOST=127.0.0.1 PORT=8080 TRUST_PROXY=1 QEMU_SANDBOX=1
+Environment=ALLOWED_ORIGINS=https://exemplu.ro
+ExecStart=/usr/bin/node server/server.mjs
+Restart=on-failure
+# QEMU are nevoie de /dev/kvm: utilizatorul trebuie să fie în grupul kvm
+SupplementaryGroups=kvm
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/hublou/isos /tmp
+PrivateTmp=no
+
+[Install]
+WantedBy=multi-user.target

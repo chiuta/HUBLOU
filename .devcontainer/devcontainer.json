@@ -1,0 +1,15 @@
+{
+  "name": "HUBLOU (server + QEMU)",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "latest" },
+    "ghcr.io/devcontainers/features/rust:1": { "profile": "minimal" }
+  },
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils qemu-block-extra ovmf",
+  "postStartCommand": "HOST=0.0.0.0 PORT=8080 nohup node server/server.mjs > /tmp/hublou.log 2>&1 &",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": { "label": "HUBLOU", "onAutoForward": "openBrowser" }
+  },
+  "hostRequirements": { "cpus": 4, "memory": "8gb" }
+}

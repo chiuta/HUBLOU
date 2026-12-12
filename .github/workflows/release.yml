@@ -1,0 +1,61 @@
+name: Release
+# La o etichetă v*: construiește ajutorul local și serverul Rust pentru Linux/macOS/Windows, publică binarele (cu sume SHA-256) și imaginea Docker.
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+  packages: write
+jobs:
+  binaries:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-26.04, target: linux-x86_64, ext: '' }
+          - { os: ubuntu-24.04-arm, target: linux-aarch64, ext: '' }
+          - { os: macos-15-intel, target: macos-x86_64, ext: '' }
+          - { os: macos-latest, target: macos-aarch64, ext: '' }
+          - { os: windows-latest, target: windows-x86_64, ext: '.exe' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release --manifest-path helper-rs/Cargo.toml
+      - run: cargo build --release --manifest-path server-rs/Cargo.toml
+      - name: Pregătește fișierele
+        shell: bash
+        run: |
+          mkdir out
+          cp helper-rs/target/release/hublou-helper${{ matrix.ext }} out/hublou-helper-${{ matrix.target }}${{ matrix.ext }}
+          cp server-rs/target/release/hublou-server${{ matrix.ext }} out/hublou-server-${{ matrix.target }}${{ matrix.ext }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin-${{ matrix.target }}
+          path: out/*
+  publish:
+    needs: binaries
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bin-*
+          merge-multiple: true
+          path: dist
+      - name: Sume de control
+        run: cd dist && sha256sum * > SHA256SUMS.txt
+      - name: Publică versiunea
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --generate-notes
+  docker:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Imagine GHCR
+        run: |
+          IMG="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/hublou"
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -f deploy/Dockerfile -t "$IMG:$GITHUB_REF_NAME" -t "$IMG:latest" .
+          docker push "$IMG:$GITHUB_REF_NAME"
+          docker push "$IMG:latest"
