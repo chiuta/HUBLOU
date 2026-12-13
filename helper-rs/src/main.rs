@@ -154,7 +154,11 @@ fn public_https(url: &str) -> bool {
     let host = a.rsplit_once(':').filter(|(_, p)| p.bytes().all(|b| b.is_ascii_digit())).map(|(h, _)| h.to_string()).unwrap_or(a.clone());
     if host.starts_with('[') || !host.contains('.') { return false; }
     if host.ends_with(".local") || host.ends_with(".internal") || host.ends_with(".localhost") || host.ends_with(".lan") { return false; }
+    // forme numerice ne-canonice (127.1, 0x7f.0.0.1, 0177.0.0.1) sunt interpretate de curl ca IPv4: refuzate (un TLD nu e numeric)
+    let tld = host.rsplit('.').next().unwrap_or("");
     let parts: Vec<&str> = host.split('.').collect();
+    if parts.len() != 4 && (tld.is_empty() || tld.bytes().all(|b| b.is_ascii_digit()) || tld.starts_with("0x")) { return false; }
+    if parts.len() == 4 && !parts.iter().all(|p| p.parse::<u8>().is_ok()) && (tld.bytes().all(|b| b.is_ascii_digit()) || tld.starts_with("0x")) { return false; }
     if parts.len() == 4 && parts.iter().all(|p| p.parse::<u8>().is_ok()) {
         let o: Vec<u8> = parts.iter().filter_map(|p| p.parse().ok()).collect();
         let private = o[0] == 10 || o[0] == 127 || o[0] == 0 || (o[0] == 169 && o[1] == 254) || (o[0] == 172 && (16..32).contains(&o[1])) || (o[0] == 192 && o[1] == 168) || (o[0] == 100 && (64..128).contains(&o[1]));

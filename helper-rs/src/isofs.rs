@@ -61,6 +61,7 @@ impl Iso {
     }
 
     fn list(&mut self, lba: u64, len: u64) -> std::io::Result<Vec<(String, bool, u64, u64)>> {
+        if len > 64 * 1024 * 1024 { return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "director ISO prea mare")); }
         let mut data = vec![0u8; len as usize];
         self.f.seek(SeekFrom::Start(lba * SECTOR))?;
         self.f.read_exact(&mut data)?;

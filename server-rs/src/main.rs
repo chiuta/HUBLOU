@@ -148,7 +148,7 @@ fn handle(app: &Arc<App>, mut st: TcpStream, peer: SocketAddr) {
         return json_resp(&mut st, 200, obj(vec![("version", app.catalog.get("version").cloned().unwrap_or(n(1.0))), ("distros", Json::Arr(list))]), &[]);
     }
     if m == "GET" && p.starts_with("/api/distro/") && p.ends_with("/iso") {
-        let id = &p["/api/distro/".len()..p.len() - 4];
+        let Some(id) = p.strip_prefix("/api/distro/").and_then(|r| r.strip_suffix("/iso")) else { return error(&mut st, 404, "not-found", "") };
         let Some(d) = app.distro(id) else { return error(&mut st, 404, "unknown-distro", "") };
         return match app.iso_file(d).and_then(|f| std::fs::metadata(&f).ok().filter(|m| m.is_file()).map(|m| (f, m.len()))) {
             Some((f, size)) => json_resp(&mut st, 200, obj(vec![("url", s(&format!("/iso/{id}"))), ("size", n(size as f64)), ("name", s(&f.file_name().unwrap_or_default().to_string_lossy()))]), &[]),
@@ -201,7 +201,7 @@ fn serve_static(app: &App, st: &mut TcpStream, p: &str, head: bool) {
 
 fn parse_range(h: &str, size: u64) -> Option<(u64, u64)> {
     let r = h.strip_prefix("bytes=")?;
-    if r.contains(',') { return None; }
+    if r.contains(',') || size == 0 { return None; }
     let (a, b) = r.split_once('-')?;
     if a.is_empty() { let n: u64 = b.parse().ok()?; if n == 0 { return None; } return Some((size.saturating_sub(n), size - 1)); }
     let start: u64 = a.parse().ok()?;
