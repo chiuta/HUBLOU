@@ -38,3 +38,11 @@ HUBLOU boots Linux ISO images straight from a web page: in the browser (WebAssem
 License: Apache-2.0. © Alexandru-Ionuț Chiuță (Alexio).
 
 </div>
+
+## Calitate și securitate
+
+- `npm test` și verificările `cargo`: nerulate (mașină supraîncărcată).
+
+- Raportarea vulnerabilităților: vezi [SECURITY.md](SECURITY.md) (alexio@trom.tf).
+- Dependențele sunt urmărite de Dependabot (`.github/dependabot.yml`); actualizările de versiune majoră sunt excluse automat.
+- Licență: Apache-2.0.
