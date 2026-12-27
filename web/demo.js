@@ -7,10 +7,11 @@ const params = new URLSearchParams(location.search);
 const id = params.get('distro') || document.body.dataset.distro || 'tromjaro';
 if (params.get('lang')) setLang(params.get('lang'));
 
+let player = null;
 const sel = document.querySelector('#lang');
 if (sel) {
   for (const [k, v] of Object.entries(LANGS)) sel.append(new Option(v, k, false, k === lang));
-  sel.addEventListener('change', () => { setLang(sel.value); location.reload(); });
+  sel.addEventListener('change', () => { setLang(sel.value); applyI18n(); player?.retranslate(); });
 }
 applyI18n();
 
@@ -22,7 +23,7 @@ if (!distro) {
 } else {
   const title = document.querySelector('#d-title');
   if (title) title.textContent = distro.name;
-  const player = new Player(root, ctx);
+  player = new Player(root, ctx);
   player.setDistro(distro);
   if (params.get('autostart') === '1') player.start();
 }

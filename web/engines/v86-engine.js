@@ -4,13 +4,24 @@
 import { siteUrl } from '../api.js';
 const CAD = [0x1d, 0x38, 0xe0, 0x53, 0xe0, 0xd3, 0xb8, 0x9d]; // Ctrl+Alt+Del make/break
 
+/** Gazde pe care sistemul invitat nu are voie să le atingă prin fetch(): calculatorul local, rețeaua privată și HUBLOU. */
+export function guestHostBlocked(url, ownHost = globalThis.location?.hostname || '') {
+  let h;
+  try { h = new URL(url).hostname.toLowerCase().replace(/\.+$/, ''); } catch { return true; }
+  if (!h || h.startsWith('[') || h === ownHost.toLowerCase() || /(^|\.)(localhost|local)$/.test(h)) return true;
+  const m = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(h);
+  if (!m) return false;
+  const [a, b] = [Number(m[1]), Number(m[2])];
+  return a === 0 || a === 10 || a === 127 || (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168) || (a === 169 && b === 254);
+}
+
 export const v86Engine = {
   id: 'browser',
   /** v86 emulează doar x86 pe 32 de biți. */
   supports(distro) { return distro.arch === 'i686' && typeof WebAssembly === 'object'; },
   async probe() { return { ok: typeof WebAssembly === 'object' }; },
 
-  async start({ container, iso, ramMB, onState }) {
+  async start({ container, iso, ramMB, onState, options = {} }) {
     const { V86 } = await import('../vendor/v86/libv86.mjs');
     container.replaceChildren();
     const screen = document.createElement('div');
@@ -29,9 +40,23 @@ export const v86Engine = {
       bios: { url: siteUrl('vendor/v86/seabios.bin') },
       vga_bios: { url: siteUrl('vendor/v86/vgabios.bin') },
       cdrom,
-      net_device: { type: 'ne2k', relay_url: 'fetch' }, // rețea HTTP(S) prin fetch(), fără releu pe server; supusă CORS
+      // rețea HTTP(S) prin fetch(), fără releu pe server; doar la cerere
+      ...(options.net === true ? { net_device: { type: 'ne2k', relay_url: 'fetch' } } : {}),
       autostart: true,
       disable_speaker: true,
+    });
+    emu.add_listener('emulator-loaded', () => {
+      const na = emu.network_adapter;
+      if (!na?.fetch) return;
+      const orig = na.fetch.bind(na);
+      na.fetch = async (url, init = {}) => {
+        if (guestHostBlocked(url)) {
+          const body = new TextEncoder().encode('HUBLOU: adresă locală blocată').buffer;
+          return [new Response(null, { status: 403, statusText: 'Forbidden' }), body];
+        }
+        // redirecționările cererilor care modifică date nu sunt urmate (ar ocoli filtrul)
+        return orig(url, /^(GET|HEAD)$/i.test(init.method || 'GET') ? init : { ...init, redirect: 'error' });
+      };
     });
     emu.add_listener('emulator-started', () => onState('running'));
     emu.add_listener('download-error', () => onState('error', 'download-error'));

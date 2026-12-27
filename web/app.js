@@ -66,6 +66,18 @@ function showDistro(id) {
   document.title = `${d.name} · HUBLOU`;
 }
 
+// doar textele: route() ar reporni pagina și ar opri mașina virtuală
+function retranslateDetail() {
+  const id = /^#\/d\/([a-z0-9-]+)$/.exec(location.hash)?.[1];
+  const d = id === 'custom' ? { name: t('custom'), desc: {} } : catalog.find((x) => x.id === id);
+  if (!d) return;
+  $('#d-name').textContent = d.name;
+  $('#d-desc').textContent = pick(d.desc);
+  $('#d-note').textContent = id === 'custom' ? '' : t('range_note');
+  document.title = `${d.name} · HUBLOU`;
+  player?.retranslate();
+}
+
 function route() {
   const m = /^#\/d\/([a-z0-9-]+)$/.exec(location.hash);
   if (m) return showDistro(m[1]);
@@ -93,7 +105,7 @@ function paintStatic() {
 async function boot() {
   const sel = $('#lang');
   for (const [k, v] of Object.entries(LANGS)) sel.append(new Option(v, k, false, k === lang));
-  sel.addEventListener('change', () => { setLang(sel.value); paintStatic(); renderGrid(); route(); });
+  sel.addEventListener('change', () => { setLang(sel.value); paintStatic(); renderGrid(); retranslateDetail(); });
   $('#q').addEventListener('input', renderGrid);
   document.querySelectorAll('[data-filter]').forEach((b) => b.addEventListener('click', () => {
     filter = b.dataset.filter;

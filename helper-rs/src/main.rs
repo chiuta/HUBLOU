@@ -132,7 +132,7 @@ fn send_json(stream: &mut TcpStream, origin: Option<&str>, status: u16, body: Js
 /// Host acceptat doar de loopback (protecție împotriva DNS rebinding).
 fn host_ok(host: &str, _port: u16) -> bool {
     match host.rsplit_once(':') {
-        Some((h, p)) => matches!(h, "127.0.0.1" | "localhost" | "[::1]") && !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()),
+        Some((h, p)) => h == "127.0.0.1" && !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()),
         None => false,
     }
 }
@@ -181,6 +181,7 @@ fn handle(mut stream: TcpStream, sh: Arc<Shared>) {
             let approved = o.map(|x| sh.is_approved(x)).unwrap_or(false);
             send_json(&mut stream, o, 200, obj(vec![
                 ("name", s("hublou-helper")), ("version", s(VERSION)), ("impl", s("rust")),
+                ("capabilities", obj(vec![("persist", Json::Bool(false)), ("net", Json::Bool(true)), ("boot", Json::Bool(false))])),
                 ("qemu", Json::Bool(sh.qemu.is_some())), ("qemuImg", Json::Bool(sh.qemu_img.is_some())),
                 ("accel", s(sh.plan[0])), ("platform", s(sys::platform())),
                 ("accelPlan", Json::Arr(sh.plan.iter().map(|x| s(x)).collect())), ("accelIssues", Json::Arr(sh.issues.iter().map(|x| s(x)).collect())),
@@ -234,6 +235,8 @@ fn start_vm(stream: &mut TcpStream, sh: &Arc<Shared>, req: &http::Request, o: Op
         Some(b) => b,
         None => return err(stream, 400, "bad-json", vec![]),
     };
+    if body.get("persist").is_some() { return err(stream, 400, "persist-unsupported", vec![]); }
+    let net = body.get("net").and_then(|v| v.as_bool()).unwrap_or(true);
     let iso = body.get("isoUrl").and_then(|v| v.as_str()).unwrap_or("").to_string();
     match (authority(&iso), authority(&origin)) {
         (Some(a), Some(b)) if a == b => {}
@@ -279,7 +282,7 @@ fn start_vm(stream: &mut TcpStream, sh: &Arc<Shared>, req: &http::Request, o: Op
     let mut child = loop {
         attempt += 1;
         let args = qemu::build_args(&qemu::Opts {
-            name: &name, iso_url: &iso, ram_mb: ram, cpus, scratch: scratch.as_deref(), uefi,
+            name: &name, iso_url: &iso, ram_mb: ram, cpus, scratch: scratch.as_deref(), uefi, net,
             vnc_port: ports.0, ws_port: ports.1, password: &password, accel: &sh.plan, audio: audio.as_deref(),
         });
         let _ = std::fs::remove_file(&log);

@@ -46,3 +46,4 @@ button.link { background:none; border:none; color:var(--acc); padding:0; }
 
 .p-opts { display:flex; flex-wrap:wrap; gap:.8rem; align-items:center; margin:.5rem 0; font-size:.9rem; color:var(--mut); }
 .p-opts label { display:flex; gap:.35rem; align-items:center; }
+[hidden] { display:none !important; }

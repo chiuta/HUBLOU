@@ -153,15 +153,15 @@ async function body(req) {
 
 const server = http.createServer(async (req, res) => {
   cors(req, res);
-  // protecție DNS-rebinding: acceptăm doar Host de loopback
-  if (!/^(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(req.headers.host || '')) return send(res, 403, { error: 'bad-host' });
+  // protecție DNS-rebinding: acceptăm doar Host 127.0.0.1 (adresa folosită de pagină)
+  if (!/^127\.0\.0\.1:\d+$/.test(req.headers.host || '')) return send(res, 403, { error: 'bad-host' });
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   const url = new URL(req.url, 'http://x');
   const origin = req.headers.origin || '';
   try {
     if (req.method === 'GET' && url.pathname === '/ping') {
       return send(res, 200, {
-        name: 'hublou-helper', version: VERSION, qemu: !!qemu, qemuImg: !!qemuImg, accel: plan[0], accelPlan: plan, accelIssues: accelReport, audio: nativeAudio || 'vnc', platform: process.platform,
+        name: 'hublou-helper', version: VERSION, capabilities: { persist: !!qemuImg, net: true, boot: !!qemuImg }, qemu: !!qemu, qemuImg: !!qemuImg, accel: plan[0], accelPlan: plan, accelIssues: accelReport, audio: nativeAudio || 'vnc', platform: process.platform,
         cpus: os.cpus().length, memMB: Math.round(os.totalmem() / 1048576), approved: allowed.has(origin) || sessionOk.has(origin),
       });
     }
@@ -213,7 +213,10 @@ const server = http.createServer(async (req, res) => {
           pmeta = P.readMeta(pdir);
           if (pmeta.iso !== iso.pathname) return fail(409, 'state-incompatible');
           ramMB = pmeta.ramMB; cpus = pmeta.cpus; cpuOverride = pmeta.cpu; loadvm = P.TAG;
-        } else P.removeState(pdir);
+        } else {
+          if (!want.discard && (await P.inspect(qemuImg, pdir, plan[0])).exists) return fail(409, 'state-exists');
+          P.removeState(pdir);
+        }
         mkdirSync(pdir, { recursive: true });
         scratch = path.join(pdir, 'disk.qcow2');
         if (!existsSync(scratch)) await execFileP(qemuImg, ['create', '-f', 'qcow2', scratch, `${Math.min(Number(b.scratchGB) || 16, 128)}G`]);

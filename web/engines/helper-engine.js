@@ -41,7 +41,7 @@ export const helperEngine = {
     const vm = await call('/vm', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ isoUrl: abs, ramMB, cpus: distro.cpus || 2, uefi: !!distro.uefi, boot, net: options.net !== false,
-        ...(options.persist ? { persist: { distro: distro.id, resume: !!options.resume } } : {}) }),
+        ...(options.persist ? { persist: { distro: distro.id, resume: !!options.resume, discard: !!options.discard } } : {}) }),
     }, 90_000);
     onNotice?.(null);
     const view = attachVnc(container, vm.ws, { password: vm.password, onState });

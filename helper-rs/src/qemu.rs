@@ -11,6 +11,7 @@ pub struct Opts<'a> {
     pub cpus: usize,
     pub scratch: Option<&'a str>,
     pub uefi: bool,
+    pub net: bool,
     pub vnc_port: u16,
     pub ws_port: u16,
     pub password: &'a str,
@@ -61,7 +62,7 @@ pub fn build_args(o: &Opts) -> Vec<String> {
     if let Some(sc) = o.scratch {
         p(&["-blockdev", &format!("driver=qcow2,file.driver=file,file.filename={},node-name=hd0,cache.direct=off", esc(sc)), "-device", "virtio-blk-pci,drive=hd0,bootindex=2"]);
     }
-    p(&["-nic", "user"]);
+    p(&["-nic", if o.net { "user" } else { "none" }]);
     if o.uefi {
         if let Some(fw) = find_ovmf() { p(&["-bios", &fw]); }
     }
@@ -75,7 +76,7 @@ pub fn build_args(o: &Opts) -> Vec<String> {
 mod tests {
     use super::*;
     fn opts<'a>(url: &'a str) -> Opts<'a> {
-        Opts { name: "t", iso_url: url, ram_mb: 512, cpus: 2, scratch: None, uefi: false, vnc_port: 40000, ws_port: 40001, password: "Ab3dEf7h", accel: &["kvm", "tcg"], audio: None }
+        Opts { name: "t", iso_url: url, ram_mb: 512, cpus: 2, scratch: None, uefi: false, net: true, vnc_port: 40000, ws_port: 40001, password: "Ab3dEf7h", accel: &["kvm", "tcg"], audio: None }
     }
     #[test]
     fn escapes_commas_everywhere() {

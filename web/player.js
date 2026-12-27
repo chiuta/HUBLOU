@@ -80,6 +80,7 @@ export class Player {
       this.el.sound.classList.toggle('on', this.soundOn);
     });
     this.el.persist.addEventListener('change', () => this.#syncOpts());
+    this.el.engine.addEventListener('change', () => { this.#netDefault(); this.#refreshSaved(); });
     this.el.forget.addEventListener('click', async () => {
       try { await ENGINES.helper.forget(this.distro.id); } catch { /* în uz sau indisponibil */ }
       this.#refreshSaved();
@@ -119,6 +120,8 @@ export class Player {
       sel.append(o);
     }
     const usable = plan.filter((p) => p.usable);
+    this.el.resume.value = '1';
+    this.#netDefault();
     const max = usable.some((p) => p.id === 'browser') && usable.length === 1 ? 1024 : 8192;
     this.el.ram.max = max;
     this.el.ram.value = Math.min(distro.ramMB || 1024, max);
@@ -130,18 +133,56 @@ export class Player {
     this.#refreshSaved();
   }
 
-  /** Opțiunile locale (internet, persistență) există doar când ajutorul local e utilizabil. */
+  /** În browser rețeaua e oprită implicit; în QEMU e pornită. */
+  #netDefault() { this.el.net.checked = this.#pick() !== 'browser'; }
+
+  /** Ce știe ajutorul; binarele Rust mai vechi nu anunță nimic și ignoră persistența. */
+  #caps() {
+    const info = this.ctx.helper?.info || {};
+    return info.capabilities || (info.impl === 'rust' ? { persist: false, net: false } : { persist: true, net: true });
+  }
+
+  #lockOpts(live) {
+    const helper = !!this.plan && this.#pick() === 'helper';
+    const caps = this.#caps();
+    this.el.net.disabled = live || (helper && !caps.net);
+    this.el.persist.disabled = live || (helper && !caps.persist);
+    this.el.resume.disabled = live;
+    if (helper && !caps.persist) this.el.persist.checked = false;
+    if (helper && !caps.net) this.el.net.checked = true;
+  }
+
+  /** Internet: ajutor local și browser. Persistența: doar ajutorul local. */
   async #refreshSaved() {
-    const helperOk = !!this.plan?.find((p) => p.id === 'helper' && p.usable) && !this.custom;
-    this.el.opts.hidden = !helperOk;
+    const eng = this.plan?.find((p) => p.id === this.#pick() && p.usable)?.id;
+    const local = eng === 'helper' && !this.custom;
+    this.el.opts.hidden = !(local || eng === 'browser');
+    this.el.persist.closest('label').hidden = !local;
     this.saved = null;
     this.el.resume.hidden = true; this.el.forget.hidden = true; this.el.savedat.textContent = '';
-    if (!helperOk) return;
+    this.#lockOpts(this.status === 'starting' || this.status === 'running');
+    const seq = (this.seq = (this.seq || 0) + 1);
+    if (this.plan) this.el.start.disabled = !this.plan.some((p) => p.usable);
+    if (!local) return;
+    if (!this.#caps().persist) { this.el.savedat.textContent = t('persist_unsupported'); return; }
     const id = this.distro?.id;
+    this.el.start.disabled = true; // până aflăm dacă există o stare salvată
     const r = await ENGINES.helper.state(id);
-    if (this.distro?.id !== id) return; // între timp s-a schimbat distribuția
+    if (this.seq !== seq || this.distro?.id !== id) return; // între timp s-a schimbat ceva
+    this.el.start.disabled = false;
     this.saved = r.state?.exists ? r.state : null;
     this.#syncOpts();
+  }
+
+  retranslate() {
+    applyI18n(this.root);
+    for (const o of this.el.engine.options) o.textContent = o.value === 'auto' ? t('auto') : t(LABEL[o.value]) + (o.disabled ? ' ✕' : '');
+    const map = { idle: 'st_idle', starting: 'st_starting', running: 'st_running', stopped: 'st_stopped', error: 'st_error' };
+    this.el.stext.textContent = t(map[this.status]) + (this.status === 'error' && this.detail ? ` · ${this.detail}` : '');
+    if (this.plan && !this.plan.some((p) => p.usable)) this.#explainUnavailable(this.distro, this.plan);
+    else if (!this.el.notice.hidden && this.noticeKey) this.#notice(this.noticeKey, this.noticeHtml);
+    if (this.saved) this.#syncOpts();
+    else if (this.el.savedat.textContent) this.el.savedat.textContent = t('persist_unsupported');
   }
 
   #syncOpts() {
@@ -151,7 +192,7 @@ export class Player {
     if (st) {
       this.el.savedat.textContent = `${t('saved_at')}: ${new Date(st.savedAt).toLocaleString()}`;
       this.el.resume.querySelector('option[value="1"]').disabled = !st.compatible;
-      if (!st.compatible) { this.el.resume.value = '0'; this.el.savedat.title = t('state_incompatible'); }
+      if (!st.compatible) { this.el.resume.value = '0'; this.el.savedat.textContent += ` — ${t('state_incompatible')}`; }
     }
   }
 
@@ -166,6 +207,7 @@ export class Player {
   }
 
   #notice(msg, html = false) {
+    this.noticeKey = msg; this.noticeHtml = html;
     const n = this.el.notice;
     if (!msg) { n.hidden = true; n.textContent = ''; return; }
     n.hidden = false;
@@ -181,6 +223,7 @@ export class Player {
   #state(st, detail) {
     const map = { idle: 'st_idle', starting: 'st_starting', running: 'st_running', stopped: 'st_stopped', error: 'st_error' };
     this.status = st;
+    this.detail = detail;
     this.el.dot.dataset.s = st;
     this.el.stext.textContent = t(map[st]) + (st === 'error' && detail ? ` · ${detail}` : '');
     const live = st === 'starting' || st === 'running';
@@ -190,7 +233,7 @@ export class Player {
     this.el.sound.hidden = st !== 'running' || this.engineId === 'browser' || !!this.session?.nativeAudio; // cu sunet nativ, QEMU cântă direct pe mașina locală
     if (st !== 'running') { this.soundOn = false; this.el.sound.classList.remove('on'); }
     this.el.engine.disabled = live;
-    this.el.net.disabled = live; this.el.persist.disabled = live; this.el.resume.disabled = live;
+    this.#lockOpts(live);
     if (!live || st === 'starting') this.el.save.hidden = true;
     if (st === 'idle' || st === 'stopped') this.#refreshSaved?.();
     this.el.ram.disabled = live;
@@ -209,6 +252,10 @@ export class Player {
     if (!engId) return this.#notice(t('no_engine'));
     const engine = ENGINES[engId];
     const ramMB = Number(this.el.ram.value);
+    const persist = engId === 'helper' && !this.custom && this.el.persist.checked;
+    const resume = persist && !!this.saved && this.el.resume.value === '1' && !this.el.resume.hidden;
+    const discard = persist && !!this.saved && !resume;
+    if (discard && !confirm(`${t('discard_confirm')}\n${new Date(this.saved.savedAt).toLocaleString()}`)) return;
     this.#notice(this.distro?.hint === 'firstboot' ? 'hint_firstboot' : null);
     this.#state('starting');
     try {
@@ -225,8 +272,7 @@ export class Player {
         onNotice: (k) => this.#notice(k),
         options: {
           net: this.el.net.checked,
-          persist: engId === 'helper' && this.el.persist.checked,
-          resume: !!this.saved && this.el.resume.value === '1' && !this.el.resume.hidden,
+          persist, resume, discard,
         },
       };
       this.session = await engine.start(opts);
@@ -256,7 +302,7 @@ export class Player {
   #fail(e) {
     const code = e.code || e.data?.error || e.message;
     const msg = {
-      busy: 'server_busy', 'server-mode-off': 'server_off', noiso: 'noiso', ISO_MISSING: 'noiso',
+      busy: 'server_busy', 'state-exists': 'state_exists', 'persist-unsupported': 'persist_unsupported', 'server-mode-off': 'server_off', noiso: 'noiso', ISO_MISSING: 'noiso',
     }[code];
     this.#state('error', msg ? '' : code);
     if (e.name === 'TimeoutError' || e instanceof TypeError) this.#notice('helper_missing', true);
