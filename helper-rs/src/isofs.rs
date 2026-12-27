@@ -16,7 +16,7 @@ fn u32le(b: &[u8], o: usize) -> u64 { u32::from_le_bytes([b[o], b[o + 1], b[o + 
 
 fn decode_name(raw: &[u8], joliet: bool) -> String {
     let mut s = if joliet {
-        let u: Vec<u16> = raw.chunks_exact(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect();
+        let u: Vec<u16> = raw.as_chunks::<2>().0.iter().map(|c| u16::from_be_bytes(*c)).collect();
         String::from_utf16_lossy(&u)
     } else {
         String::from_utf8_lossy(raw).to_string()
@@ -47,7 +47,7 @@ impl Iso {
                     };
                     // eticheta păstrează majusculele originale
                     let label = if joliet {
-                        let u: Vec<u16> = buf[40..72].chunks_exact(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect();
+                        let u: Vec<u16> = buf[40..72].as_chunks::<2>().0.iter().map(|c| u16::from_be_bytes(*c)).collect();
                         String::from_utf16_lossy(&u).trim().to_string()
                     } else { label };
                     let rec = (u32le(&buf, 158), u32le(&buf, 166), joliet, label);
